@@ -1,0 +1,9 @@
+metastore_db/
+spark-warehouse/
+derby.log
+*.log
+checkpoints/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
