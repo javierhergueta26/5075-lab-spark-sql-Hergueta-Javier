@@ -113,5 +113,5 @@ docker run -d --rm --name spark-ui-bridge --network $net -p 4040:4040 alpine/soc
 ## 4. Referencias
 
 1. Apache Software Foundation, *Spark SQL, DataFrames and Datasets Guide*, Apache Spark 3.5.3 Documentation. [En línea]. Disponible en: https://spark.apache.org/docs/latest/sql-programming-guide.html
-2. Apache Software Foundation, *Structured Streaming Programming Guide*, Apache Spark 3.5.3 Documentation. [En línea]. Disponible en: https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html
+2. Apache Software Foundation, *Structured Streaming Programming Guide*, Apache Spark 3.5.3 Documentation. [En línea]. Disponible en: https://spark.apache.org/docs/latest/streaming/index.html
 3. Apache Software Foundation, *Web UI - Monitoring and Instrumentation*, Apache Spark 3.5.3 Documentation. [En línea]. Disponible en: https://spark.apache.org/docs/latest/web-ui.html
