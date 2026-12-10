@@ -83,12 +83,12 @@ Al inspeccionar el plan físico generado por el optimizador Catalyst [2], se obs
 
 ### 3. Comparativa de *Stages* y *Shuffle* frente a la práctica anterior
 
-| Aspecto Evaluado | Práctica Anterior (ETL Batch + Streaming Simple) | Práctica de Refuerzo (Stream-Static Enriquecido) |
+| Aspecto Evaluado | Práctica Anterior (`main`: ETL Batch + Streaming Simple) | Práctica de Refuerzo (`refuerzo-spark-sql`: Stream-Static) |
 | :--- | :--- | :--- |
-| **Operación principal** | Agregación `GROUP BY id_ruta` en Batch y filtrado simple en Streaming. | `LEFT JOIN` entre flujo continuo de Kafka y catálogo estático Parquet. |
-| **Stages ejecutados** | Múltiples *stages* separados por fronteras de intercambio (*Shuffle*) en la agregación batch. | 9 *stages* completados (1 inicial de lectura Parquet + 2 *stages* ligeros por micro-lote de 48 ms–1,0 s). |
-| **Volumen de Shuffle (`Read / Write`)** | Existencia de *Shuffle Write* y *Shuffle Read* para agrupar por clave `id_ruta` en la capa *Curated*. | **0 B (vacío)** en `Shuffle Read` y `Shuffle Write` en todos los micro-lotes gracias a `BroadcastExchange`. |
-| **Impacto en latencia** | Penalización por redistribución entre particiones en el cálculo batch. | Procesamiento en memoria local sin tráfico de red entre ejecutores durante el cruce. |
+| **Operación principal** | Agregación batch `GROUP BY id_ruta, zona` (`etl_logistica.sql`) y filtrado simple `temperatura_c > 8.0` sin cruces en streaming (`AlertasTermicasCadenaFrio`). | Cruce `LEFT JOIN` en tiempo real entre el flujo de Kafka y el catálogo estático Parquet `resumen_rutas` (`EnriquecimientoAlertasStreamStatic`). |
+| **Stages ejecutados** | **Batch:** 2 fases de `HashAggregate` separadas por una frontera `Exchange` (200 particiones).<br>**Streaming (E5):** **1 único stage (`Stage 0`)** de `2 s` por micro-lote (`Process local`, GC de `24,0 ms`). | **9 stages completados** en la sesión: 1 stage inicial de lectura Parquet (`0,5 s`) + **2 stages por micro-lote** (5 tareas de lectura/join en `48–52 ms` y 1 tarea de escritura en `0,6–1,0 s`). |
+| **Volumen de Shuffle (`Read / Write`)** | **Batch:** Existencia de *Shuffle* (`Exchange hashpartitioning`) para agrupar por clave.<br>**Streaming (E5):** **0 B** al aplicar únicamente transformaciones estrechas (`MicroBatchScan` $\rightarrow$ `Filter` $\rightarrow$ `Project`). | **0 B (vacío)** en `Shuffle Read` y `Shuffle Write` en todos los micro-lotes a pesar de incorporar un `LEFT JOIN`, gracias a `BroadcastExchange` (`2,0 MiB`). |
+| **Impacto en latencia** | Sin cruce en tiempo real (requería consultar dos tablas separadas posteriormente); el coste de red recaía en la agregación batch. | Enriquecimiento inmediato en streaming en memoria local ($O(1)$) sin penalización por redistribución de red ni ordenación (`SortMergeJoin`). |
 
 <img width="1919" height="746" alt="evidencia_3 3" src="https://github.com/user-attachments/assets/7352ee86-9f9a-461e-ad93-dd1e9913bb8a" />
 
